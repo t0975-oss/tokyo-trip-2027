@@ -435,13 +435,40 @@
 
           <div>
             <label class="text-[11px] font-bold text-cocoa-light block mb-1">支付方式</label>
-            <select id="exp-payment" onchange="updateLiveCalc()"
+            <select id="exp-payment" onchange="toggleCashPayer('exp'); updateLiveCalc()"
               class="w-full px-3 py-2 rounded-xl bg-snow border border-latte-dark focus:outline-none focus:border-ice-dark text-sm font-medium">
               <option value="cash">💴 現金（套用自訂匯率）</option>
               <option value="unicard">💳 玉山 Unicard（一般刷卡）</option>
               <option value="paypay">📱 玉山 PayPay</option>
               <option value="gogo">🐶 男友 台新 @GoGo 卡（黑狗卡）</option>
             </select>
+          </div>
+
+          <!-- Cash Payer Selector (Shown only when payment is cash) -->
+          <div id="exp-cash-payer-wrap" class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-3 space-y-1.5">
+            <label class="text-[11px] font-bold text-amber-900 block">💴 誰出的現金？</label>
+            <div class="grid grid-cols-3 gap-1.5 text-xs">
+              <button type="button" onclick="setCashPayer('exp', 'me')" id="exp-payer-me" class="exp-payer-btn py-1.5 rounded-lg font-bold bg-amber-400 text-white shadow-sm transition">我</button>
+              <button type="button" onclick="setCashPayer('exp', 'bf')" id="exp-payer-bf" class="exp-payer-btn py-1.5 rounded-lg font-medium bg-white text-cocoa border border-amber-200 transition">男友</button>
+              <button type="button" onclick="setCashPayer('exp', 'split')" id="exp-payer-split" class="exp-payer-btn py-1.5 rounded-lg font-medium bg-white text-cocoa border border-amber-200 transition">各半</button>
+            </div>
+          </div>
+
+          <!-- Receipt Line Items (消費細項清單) -->
+          <div class="bg-snow/90 rounded-2xl p-3 border border-ice-dark/70 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-cocoa flex items-center gap-1">
+                <span>📝</span> 消費細項清單（選填）
+              </span>
+              <button type="button" onclick="addLineItemRow('exp-items-container')"
+                class="text-[11px] bg-ice text-skytext hover:bg-ice-dark px-2.5 py-1 rounded-full font-bold transition active:scale-95">
+                ＋ 新增細項
+              </button>
+            </div>
+            <div id="exp-items-container" class="space-y-1.5">
+              <!-- Dynamic line item rows -->
+            </div>
+            <p class="text-[10px] text-cocoa-light">💡 輸入細項單價會自動加總至上方「日幣金額」</p>
           </div>
 
           <!-- Tax-Free Toggle -->
@@ -721,7 +748,7 @@
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="text-[11px] font-bold text-cocoa-light">支付方式</label>
-            <select id="edit-exp-payment" class="w-full px-2 py-2 rounded-xl bg-snow border border-latte-dark mt-0.5 text-xs">
+            <select id="edit-exp-payment" onchange="toggleCashPayer('edit-exp')" class="w-full px-2 py-2 rounded-xl bg-snow border border-latte-dark mt-0.5 text-xs">
               <option value="cash">💴 現金</option>
               <option value="unicard">💳 玉山 Unicard</option>
               <option value="paypay">📱 玉山 PayPay</option>
@@ -736,6 +763,24 @@
               <option value="845">百貨8.45%</option>
             </select>
           </div>
+        </div>
+        <!-- Edit Cash Payer -->
+        <div id="edit-exp-cash-payer-wrap" class="hidden bg-amber-50/80 border border-amber-200/80 rounded-xl p-2.5 space-y-1.5">
+          <label class="text-[11px] font-bold text-amber-900 block">💴 誰出的現金？</label>
+          <div class="grid grid-cols-3 gap-1.5 text-xs">
+            <button type="button" onclick="setCashPayer('edit-exp', 'me')" id="edit-exp-payer-me" class="edit-exp-payer-btn py-1 rounded-lg font-bold bg-amber-400 text-white transition">我</button>
+            <button type="button" onclick="setCashPayer('edit-exp', 'bf')" id="edit-exp-payer-bf" class="edit-exp-payer-btn py-1 rounded-lg font-medium bg-white text-cocoa border border-amber-200 transition">男友</button>
+            <button type="button" onclick="setCashPayer('edit-exp', 'split')" id="edit-exp-payer-split" class="edit-exp-payer-btn py-1 rounded-lg font-medium bg-white text-cocoa border border-amber-200 transition">各半</button>
+          </div>
+        </div>
+        <!-- Edit Line Items -->
+        <div class="bg-snow/90 rounded-xl p-2.5 border border-ice-dark/70 space-y-2 max-h-40 overflow-y-auto">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-cocoa">📝 消費細項</span>
+            <button type="button" onclick="addLineItemRow('edit-exp-items-container')"
+              class="text-[10px] bg-ice text-skytext px-2 py-0.5 rounded-full font-bold">＋ 新增</button>
+          </div>
+          <div id="edit-exp-items-container" class="space-y-1.5"></div>
         </div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-skytext text-white font-bold mt-2 active:scale-[0.98] transition">儲存修改</button>
       </form>
@@ -837,7 +882,12 @@
           datetime: '2027-01-26T13:30',
           jpy: 8800,
           payment: 'paypay',
-          taxMode: 'none'
+          cashPayer: 'me',
+          taxMode: 'none',
+          items: [
+            { name: '午間涮涮鍋套餐 × 2', price: 7600 },
+            { name: '烏龍茶 × 2', price: 1200 }
+          ]
         }
       ],
       shopping: [
@@ -850,6 +900,8 @@
 
     let state = loadState();
     let currentTaxMode = 'none';
+    let currentCashPayer = 'me';
+    let editCashPayer = 'me';
     let currentShopFilter = 'all';
 
     function loadState() {
@@ -878,6 +930,7 @@
       renderExpenses();
       renderShopping();
       generateSkylinerQR();
+      toggleCashPayer('exp');
     };
 
     function initSnow() {
@@ -1071,6 +1124,69 @@
       gogo: '🐶 台新 @GoGo'
     };
 
+    const cashPayerLabels = {
+      me: '我付現',
+      bf: '男友付現',
+      split: '各半'
+    };
+
+    function toggleCashPayer(prefix) {
+      const payment = document.getElementById(prefix + '-payment').value;
+      const wrap = document.getElementById(prefix + '-cash-payer-wrap');
+      if (payment === 'cash') wrap.classList.remove('hidden');
+      else wrap.classList.add('hidden');
+    }
+
+    function setCashPayer(prefix, payer) {
+      if (prefix === 'exp') currentCashPayer = payer;
+      else editCashPayer = payer;
+      document.querySelectorAll('.' + prefix + '-payer-btn').forEach(btn => {
+        btn.className = prefix + '-payer-btn py-1.5 rounded-lg font-medium bg-white text-cocoa border border-amber-200 transition';
+      });
+      const active = document.getElementById(prefix + '-payer-' + payer);
+      if (active) active.className = prefix + '-payer-btn py-1.5 rounded-lg font-bold bg-amber-400 text-white shadow-sm transition';
+    }
+
+    function addLineItemRow(containerId, name = '', price = '') {
+      const container = document.getElementById(containerId);
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-1.5 line-item-row';
+      row.innerHTML = `
+        <input type="text" placeholder="品項 / 餐點名稱" value="${name}"
+          class="item-name flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white border border-latte-dark text-xs focus:outline-none focus:border-ice-dark" />
+        <input type="number" min="0" placeholder="¥單價" value="${price}"
+          oninput="recalcFromLineItems('${containerId}')"
+          class="item-price w-20 px-2 py-1.5 rounded-lg bg-white border border-latte-dark text-xs font-bold text-cocoa text-right focus:outline-none focus:border-ice-dark" />
+        <button type="button" onclick="this.parentElement.remove(); recalcFromLineItems('${containerId}')"
+          class="w-6 h-6 rounded-md bg-blush/60 hover:bg-blush text-berry text-[10px] shrink-0 flex items-center justify-center">✕</button>
+      `;
+      container.appendChild(row);
+    }
+
+    function collectLineItems(containerId) {
+      const rows = document.querySelectorAll('#' + containerId + ' .line-item-row');
+      const items = [];
+      rows.forEach(r => {
+        const name = r.querySelector('.item-name').value.trim();
+        const price = Number(r.querySelector('.item-price').value) || 0;
+        if (name || price > 0) items.push({ name: name || '未命名品項', price });
+      });
+      return items;
+    }
+
+    function recalcFromLineItems(containerId) {
+      const items = collectLineItems(containerId);
+      const sum = items.reduce((acc, it) => acc + it.price, 0);
+      if (sum > 0) {
+        if (containerId === 'exp-items-container') {
+          document.getElementById('exp-jpy').value = sum;
+          updateLiveCalc();
+        } else if (containerId === 'edit-exp-items-container') {
+          document.getElementById('edit-exp-jpy').value = sum;
+        }
+      }
+    }
+
     function setTaxMode(mode) {
       currentTaxMode = mode;
       document.querySelectorAll('.tax-btn').forEach(btn => {
@@ -1123,11 +1239,16 @@
         document.getElementById('receipt-thumb').src = e.target.result;
         document.getElementById('ocr-status').innerText = '⏳ 正在模擬辨識收據...';
         setTimeout(() => {
-          document.getElementById('ocr-status').innerText = '✅ 已帶入辨識結果，請確認微調！';
+          document.getElementById('ocr-status').innerText = '✅ 已帶入辨識結果與細項，請確認微調！';
           if (!document.getElementById('exp-store').value) document.getElementById('exp-store').value = '東京藥妝店（辨識範例）';
-          if (!document.getElementById('exp-jpy').value) document.getElementById('exp-jpy').value = 5500;
+          const container = document.getElementById('exp-items-container');
+          container.innerHTML = '';
+          addLineItemRow('exp-items-container', 'CEZANNE 柔潤腮紅 01', 660);
+          addLineItemRow('exp-items-container', 'CANMAKE 新巧麗腮紅 P02', 792);
+          addLineItemRow('exp-items-container', '其他藥妝/零食', 4048);
+          recalcFromLineItems('exp-items-container');
           updateLiveCalc();
-          showToast('收據已辨識並帶入欄位 🧾', '📷');
+          showToast('收據細項已辨識並帶入欄位 🧾', '📷');
         }, 800);
       };
       reader.readAsDataURL(file);
@@ -1140,21 +1261,28 @@
 
     function addExpense(e) {
       e.preventDefault();
+      const payment = document.getElementById('exp-payment').value;
+      const items = collectLineItems('exp-items-container');
       state.expenses.unshift({
         id: 'exp_' + Date.now(),
         store: document.getElementById('exp-store').value.trim(),
         location: document.getElementById('exp-location').value.trim(),
         datetime: document.getElementById('exp-datetime').value,
         jpy: Number(document.getElementById('exp-jpy').value),
-        payment: document.getElementById('exp-payment').value,
-        taxMode: currentTaxMode
+        payment,
+        cashPayer: payment === 'cash' ? currentCashPayer : 'me',
+        taxMode: currentTaxMode,
+        items
       });
       persistState();
       renderExpenses();
       e.target.reset();
+      document.getElementById('exp-items-container').innerHTML = '';
       clearReceipt();
       setDefaultDateTime();
       setTaxMode('none');
+      setCashPayer('exp', 'me');
+      toggleCashPayer('exp');
       showToast('已記下這筆消費！', '💴');
     }
 
@@ -1168,6 +1296,11 @@
       document.getElementById('edit-exp-datetime').value = ex.datetime || '';
       document.getElementById('edit-exp-payment').value = ex.payment;
       document.getElementById('edit-exp-tax').value = ex.taxMode || 'none';
+      setCashPayer('edit-exp', ex.cashPayer || 'me');
+      toggleCashPayer('edit-exp');
+      const container = document.getElementById('edit-exp-items-container');
+      container.innerHTML = '';
+      (ex.items || []).forEach(it => addLineItemRow('edit-exp-items-container', it.name, it.price));
       openModal('expense-modal');
     }
 
@@ -1181,7 +1314,9 @@
         ex.jpy = Number(document.getElementById('edit-exp-jpy').value);
         ex.datetime = document.getElementById('edit-exp-datetime').value;
         ex.payment = document.getElementById('edit-exp-payment').value;
+        ex.cashPayer = ex.payment === 'cash' ? editCashPayer : 'me';
         ex.taxMode = document.getElementById('edit-exp-tax').value;
+        ex.items = collectLineItems('edit-exp-items-container');
         persistState();
         renderExpenses();
         closeModal('expense-modal');
@@ -1210,18 +1345,28 @@
         const taxBadge = ex.taxMode !== 'none'
           ? `<span class="text-[10px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-md font-bold">退稅${ex.taxMode === '10' ? '10%' : '8.45%'}</span>`
           : '';
+        const payerBadge = ex.payment === 'cash' && ex.cashPayer
+          ? `<span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-md font-bold">${cashPayerLabels[ex.cashPayer] || '我付現'}</span>`
+          : '';
+        const itemsHtml = (ex.items && ex.items.length > 0)
+          ? `<div class="mt-1.5 pt-1.5 border-t border-ice/60 space-y-0.5 text-[10px] text-cocoa-light">
+              ${ex.items.map(it => `<div class="flex justify-between gap-2"><span>• ${it.name}</span><span class="shrink-0 font-medium">¥${Number(it.price).toLocaleString()}</span></div>`).join('')}
+            </div>`
+          : '';
         return `
-          <div class="bg-snow/90 rounded-2xl p-3 border border-ice/70 flex items-center justify-between gap-2">
+          <div class="bg-snow/90 rounded-2xl p-3 border border-ice/70 flex items-start justify-between gap-2">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="font-bold text-sm text-cocoa truncate">${ex.store}</span>
                 ${taxBadge}
+                ${payerBadge}
               </div>
               <div class="text-[11px] text-cocoa-light mt-0.5 flex flex-wrap gap-x-2">
                 <span>${paymentLabels[ex.payment]}</span>
                 ${ex.location ? `<span>📍 ${ex.location}</span>` : ''}
                 ${dtStr ? `<span>🕒 ${dtStr}</span>` : ''}
               </div>
+              ${itemsHtml}
             </div>
             <div class="text-right shrink-0">
               <div class="font-bold text-cocoa text-sm">¥${ex.jpy.toLocaleString()}</div>
